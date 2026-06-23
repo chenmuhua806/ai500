@@ -1,0 +1,116 @@
+chmod -R 递归修改
+chmod -R 666 d
+
+id
+重点观察uid和gid，这是这个用户的用户编号和默认组编号。
+uid=501(peter) gid=20(staff) 
+
+建立/删除用户和建立组命令查看自己系统的手册。
+
+
+42. chown 修改文件所有者和用户组
+参数
+-R  递归修改
+
+语法：chown -R 用户名:组名 文件/夹
+
+sudo chown root: f      # 修改文件的所有者为root用户
+sudo chown :root f      # 修改文件的所有组为root组
+sudo chown root:root f  # 修改文件f的所有者为root，组也是root组
+# 苹果电脑没有root组，可以用admin替代
+
+
+43. ln – 创建硬链接或符号链接
+参数
+-s  创建符号链接(也叫软连接，即windows中的快捷方式)
+-f  如果目标存在则强制覆盖
+-v  显示创建过程
+
+例子：
+cd ~ && mkdir z && cd z && touch f
+ln -s f f1  # 为文件f建立符号链接f1
+ln f f1     # 为文件f创建一个硬连接。硬连接类似于别名。它们两个用相同的inode
+
+硬连接一般不能链接目录，普通用户通常不能对目录创建硬连接。
+
+
+44. ping 查看网络是否通畅
+ping -c 3 qq.com  尝试ping3次某个域名  
+ping qq.com  # 除非ctrl+c 否则一值ping某个域名
+
+45. ip a / ifconfig
+ubuntu用ip a查看自己电脑的ip信息，苹果用ifconfig
+
+x.x.x.x是ip地址的格式，x表示0-255之间的十进制数
+当我们连接到路由器或者热点的时候，ip地址开头多半是192,127,10等等
+而且最后一个x绝不会用0和255结尾
+如果看到的是“ x.x.x.x/数” ，这种一般也不是，或者顶多是前面的，ip地址没有/
+
+
+ubuntu下载deb结尾的，这种类似于windows中的exe安装包，双击可以运行。
+
+sudo apt update             # 更新索引
+sudo apt upgrade            # 系统更新，比如补丁
+
+sudo apt install 软件名      # 安装软件
+sudo apt list –installed    # 查看已经安装的软件
+sudo apt install -f         # 修复依赖
+sudo apt remove 软件名       # 删除某个软件
+
+sudo apt autoremove         # 清理不需要的依赖——一般安全
+sudo apt clear              # 清理下载的缓存——安全
+
+sudo apt install xxxx.deb   # 用命令而不是双击安装一个程序
+
+比如
+    sudo apt install mysql-server cc vim tree ncal  
+    # 一次性安装mysql-server，cc，vim，tree和ncal这几个软件
+
+
+46. 输出重定向>和>>
+输出重定向是将本来在屏幕上的输出存入文件
+语法：命令 > 文件名    
+>覆盖，>>追加
+
+ls -l > ~/ls.log
+cat ~/ls.log
+
+
+47. 管道
+对某个文件/操作连续使用多条命令，命令之间用|连接
+语法： 命令 | 命令 ｜ 命令......
+注意，|和&&不一样，&&是将毫不相关的命令依次执行，彼此不需要关联
+
+ls -al && grep a   # 错，因为grep a查不出什么东西
+
+ls -al | grep a   # 对ls -al的结果执行grep搜索，搜索包含a的行
+cat ls.log | nl   # 以ls.log的内容作为基础，为其添加行号
+cat ls.log | nl ls.log # 这是错误的
+
+
+48. 标准输入/标准输出/标准错误
+标准输入：一般指键盘上输入的内容，用数字0来表示
+标准输出：一般指输出放在屏幕上，这是默认的情况，用数字1表示
+标准错误：命令的错误结果叫做标准错误，用数字2表示
+
+例子：
+date 1> hello  和 date > hello 是等价的，1只将正确结果写入问题
+dateee 2> hello  # 2是只将错误存入hello文件
+
+(date && dateee) > hello 2>&1  # 对的和错误的都放入hello中
+2>&1表示将标准错误(2)的输出也重定向(>)到标准输出同样的位置(&1)
+
+(date && dateee) > hello 2> error  # 将对的放入hello，错的放入error
+
+
+cat > result 
+自己写，然后ctrl+d结束。但是现在我要输入的内容正好在hello中。
+
+
+cat < hello > result   # 等于不用自己写了
+等价于
+cat 0< hello 1> result  # 注意0和1都是默认的
+
+
+
+

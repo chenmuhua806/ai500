@@ -1,0 +1,114 @@
+
+
+59. screen 让命令在退出终端后继续运行
+比如我们写一个程序，他要长时间运行。
+但是我终端启动它运行，之后我终端关闭它也就停止了。
+所以我们需要用screen让其脱离终端。
+
+例子：
+$ screen -S myjobs
+ping qq.com > qq &
+
+如果想临时退出某个screen但是不关闭它，按Ctrl+a再立刻按d
+
+
+怎么看我有几个screen：screen -ls 会有类似结果
+There are screens on:
+    53120.myjob (Detached)
+    53035.myjob (Detached)
+
+再进入某个小screen，用screen -r 编号/名字
+
+如果想让某个小盒子彻底消亡，苹果是进入小盒子后exit，ubuntu需要先关闭其中所有进程再exit
+
+
+60. tty
+查看终端编号
+
+61. exit 
+退出当前shell(bash, zsh, sh)的运行
+
+
+62. tee 即显示输出也写入文件
+参数
+-a  追加写入文件
+-i  忽略中断信号
+
+例子：
+ping qq.com | tee qq.log 
+
+
+63. xargs 把输入内容转换成命令参数
+例子：
+find . -name "*.py" | xargs wc -l 
+find . -name "*.py" | xargs rm -rf
+
+
+64. sed 流式文本编辑和替换
+‼️不用打开文件也可以对其进行修改
+参数
+-i  直接修改文件
+-n  只输出指定内容
+-e  指定多个编辑命令
+
+例子：
+sed "s/123/AAA/g" qq.log   将qq.log中的123换成AAA
+
+
+65. awk按列处理文本，适合简单数据统计
+csv文件：默认以逗号分开的文本文件。
+cat > data.csv
+1,tom,18
+2,jerry,19
+3,ben,20
+
+参数
+-F  指定分隔符
+-v  传入变量
+
+例子：
+awk -F "," '{print $1}' data.csv
+打印data.csv文件的第一列{print $1}
+
+
+66. curl 下载命令
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg
+
+wget也可以下载
+
+
+66. 
+export 环境变量=值    # 在当前终端中创建了环境变量，终端关闭就消失
+变量=值              # 修改某个存在的变量的值
+
+例子
+export A=1
+A=2
+
+echo $环境变量        # 查看某个环境变量的值
+printenv 环境变量     # 查看某个环境变量的值
+⚠️有些变量是shell变量不是环境变量，此时printenv就看不见，但是echo可以
+
+env和printenv都可以用来看系统中的环境变量和值
+
+我们之所以将其称为环境变量，因为这些变量用来控制系统环境。
+比如HOME是用户主目录，PS1是提示符，等等
+
+
+
+67. PATH环境变量的作用
+我们输入的所有命令都是从PATH这个环境变量中的路径依次获取的。
+
+vi test.c
+#include <stdio.h>
+int main() {
+    printf("%s\n", "hello, world");
+    return 0;
+}
+
+cc test.c
+
+
+68. 让环境变量永久生效
+不同的系统有不同的文件，比如ubuntu最好写入~/.profile中，mac写入./zshrc
+

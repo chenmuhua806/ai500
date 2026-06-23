@@ -1,0 +1,74 @@
+
+
+1. Docker是什么？
+Docker是一种容器化技术，可以把应用程序和它依赖的运行环境一起打包成镜像，然后在不同机器上以容器方式运行。
+
+
+2. Docker和虚拟机有什么区别？
+Docker容器共享宿主机内核；
+虚拟机则虚拟出完整硬件和操作系统
+所以Docker更轻量、启动更快
+
+
+3. 镜像和容器的区别？
+镜像是静态模板，容器Container是镜像运行后的实例
+
+
+
+4. Dockerfile 是什么？
+Dockerfile是用来构建Docker镜像的脚本文件
+
+
+5. CMD和ENTRYPOINT有什么区别？
+CMD更适合提供默认命令，ENTRYPOINT更适合作为固定启动程序。
+
+6. RUN和CMD有什么区别？
+RUN是构建镜像时执行。
+CMD是容器启动时执行。
+
+7. 如何下载镜像？
+docker pull命令
+
+8. 如何删除镜像？
+docker rmi 镜像名/编号
+
+9. 如何查看所有镜像？
+docker images
+
+10. 如何查看所有容器？
+docker ps -a
+
+11. 如何查看正在运行的容器？
+docker ps
+
+12. 如何删除容器？
+容器停止后使用docker rm 容器名/编号
+
+13. docker如何映射主机和容器的端口？
+-p 宿主机端口:容器端口
+
+14. 什么是数据卷共享？如何使用？
+使用-v参数将主机和容器中的文件夹串联起来。
+
+15. docker exec 和 docker attach 的区别？
+docker exec 是在运行中的容器里开启一个新进程
+docker attach 是连接到容器的主进程
+
+16. docker run -d参数的含义？
+-d表示一个容器在后台运行
+
+17. docker run -it参数的含义？
+-it表示一个容器以交互方式运行。
+
+18. Docker的网络模式有哪些？
+bridge	桥接（默认模式）
+host	容器直接使用宿主机网络
+none	没有网络
+
+19. Docker Compose是什么？
+Docker Compose使用docker-compose.yml来管理多个容器。
+
+20. 如何查看容器日志？
+docker logs 容器名/编号
+
+

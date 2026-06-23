@@ -14,7 +14,6 @@ def insert(name: str, age: int) -> User:
         session.refresh(user)  # 只有真正插入表格，主键的自增才能完成，才能将其回填到user对象中
         return user
 
-
 def get_users() -> list[User]:
     with Session(engine) as session:
         stmt = select(User)  # 构造查询所有用户的select(类)语句

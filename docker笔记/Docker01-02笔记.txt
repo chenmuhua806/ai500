@@ -1,0 +1,156 @@
+
+Docker
+
+Ubuntu安装步骤  https://docs.docker.com/engine/install/ubuntu/
+1. 
+sudo apt update
+
+2. 输出，可能需要按y确认
+sudo apt install ca-certificates curl
+
+3. 这个步骤应该没有什么输出，直接看到下一个提示符
+sudo install -m 0755 -d /etc/apt/keyrings
+
+4. 这个步骤应该没有什么输出，直接看到下一个提示符
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+
+5. 这个步骤应该没有什么输出，直接看到下一个提示符
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+6. 有几行输出
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+7. 大量输出
+sudo apt update
+
+8. 大量输出，可能需要按y来确认
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+9. 测试
+sudo docker --version
+能看到类似结果
+Docker version 29.5.2, build 79eb04c
+
+
+Docker是一个软件，是一种容器化技术。
+容器可以被想象成是一个非常迷你的虚拟机。
+
+
+1. 镜像：docker中所有的镜像都以某个linux打底作为基础
+镜像是一个以linux基础，包含了相关软件的集合体。
+
+Docker必须用linux打底，这个linux一般都很小，去掉了非必要组件。
+最小的镜像的linux甚至可以只有几兆大小。
+docker中的镜像不可能产生图形界面。
+
+1.1 下载镜像
+旧：docker pull 镜像名:版本号
+新：docker image pull 镜像名:版本号
+
+1.2 查看镜像
+旧: docker images
+新: docker image ls
+
+1.3 删除镜像
+旧: docker rmi 镜像编号
+新:  docker image rm 镜像编号
+‼️删除镜像之前，要求由这个镜像建立的所有容器都被删除
+
+
+2. 容器
+镜像是死的，是安装盘。只有真正运行起来才是容器。
+容器是一个镜像产生了一次运行过程。
+容器可以随便改，随便弄，随时删除。只要用镜像再产生一个新的就可以了。
+
+2.1 运行一个容器
+旧: docker run -it ubuntu:26.04 
+新: docker container run -it ubuntu:26.04 
+运行(run)一个镜像(ubuntu:26.04 )，产生一个新的容器
+‼️当一个镜像没有被提前下载，而是直接运行它，它也会立刻下载这个镜像。
+
+运行容器的命令非常复杂，主题的语法是
+docker run 参数 参数 ... 镜像:镜像版本 命令
+
+例子1：docker run --rm ubuntu:26.04 date  
+创建一个容器，在容器中运行date命令，这个容器退出的时候就会被自动删除(--rm)。这个容器实际上只运行了date命令，命令运行完了，使命结束，自我结束。
+
+例子2：docker run --name temp ubuntu:26.04 date  
+给容器起一个名字，名字叫做temp
+每个容器都有一个名字，我们不指定系统会自动分配一个随机的名字。
+
+例子3：docker run -it --name temp ubuntu:26.04 bash
+⚠️建立相同名字的容器会报错
+docker run -it --rm --name temp1 ubuntu:26.04 bash
+-it以交互式的方式打开一个终端。后面的bash是这个交互式终端打开后要执行的命令。
+实际上，容器执行一条命令后是要结束自身执行的。有些容器之所以能够长时间运行，是因为它启动后执行的命令是一直没有结束的。
+⚠️-it的参数是一个横线，--name和--rm都是两个
+
+例子4:  
+docker run --name some-mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=123456 -d mysql:9
+-d 表示某个容器要在后台运行
+-p 容器端口:本机端口 将容器中的端口和真实计算机的端口打通（串联在一起）
+-e 一般都是指容器内部使用的一些参数，这些参数和docker本身没有直接关系
+比如MYSQL_ROOT_PASSWORD=123456是将mysql的root用户密码定义为123456
+
+
+2.2 查看正在运行的容器
+旧命令 docker ps    
+新命令 docker container ls
+
+2.3 如果要查看所有容器（运行的和已经退出死掉的）
+旧命令 docker ps -a   
+新命令 docker container ls -a
+
+2.4 删除已经停止的容器
+旧命令 docker rm 容器编号
+新命令 docker container rm 容器编号
+
+2.5 停止一个正在运行的容器
+旧命令 docker stop 容器编号
+新命令 docker container stop 容器编号
+
+2.6 让一个停止的容器恢复运行
+‼️有些容器在建立/运行的时候就不具备再次恢复运行的能力，所以不是所以容器stop后还能再start
+旧命令 docker start 容器编号
+新命令 docker container start 容器编号
+
+
+2.7 再次进入一个容器，继续执行之前的主进程（即docker run最后提供的命令）
+旧：docker attach 容器编号
+新：docker container attach 容器编号
+
+实验：
+docker run -it ubuntu:26.04 bash
+进入后立刻退出exit，此时容器结束运行
+docker ps -a  # 查看容器信息，我这里容器编号是f6e
+docker start f6e  # 启动容器
+docker attach f6e
+
+
+2.8 在容器中打开一个新进程执行命令
+旧：docker exec 容器编号 命令
+新：docker container exec 容器编号 命令
+
+实验
+假设上一个实验的容器编号是f6e
+docker start f6e  # 启动容器
+docker exec -it f6e sh
+docker exec f6e date
+
+‼️综合起来，attach更像是继续之前未完成的事情，exec更多的用在要新开始一个操作的情况
+
+
+
+3. 仓库：镜像默认存放和下载的位置
+hub.docker.com
+docker的默认仓库，所有的镜像默认都从这里下载
+
+
+

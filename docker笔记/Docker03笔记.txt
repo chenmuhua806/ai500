@@ -1,0 +1,194 @@
+
+数据卷共享：将容器里面的文件夹和真实计算机中的文件夹打通。
+
+mkdir ~/d1
+docker run --rm -it -v ~/d1:/opt ubuntu:26.04 bash
+
+-v 本地计算机的文件夹:容器中的文件夹 
+⚠️本地计算机的文件夹需要提前存在，容器中的文件夹如果不存在会被动态建立
+
+
+查看日志
+docker logs 容器名/编号
+docker logs -f 容器名/编号  # 动态查看，和linux命令tail的-f参数很像
+
+
+docker inspect 容器名/编号
+查看容器的详细信息，将容器当作一台虚拟机去看内部信息。
+
+
+查看日志通常是看这个容器中的软件的输出，inspect看的是这个容器本身的信息。
+
+
+
+docker网络
+默认情况下，容器和容器之间，容器和宿主机之间的ip地址都不是互相连通的。
+实际使用中，容器和宿主机一般只需要端口互通即可，ip地址没有必要连通。
+但是，一个复杂项目中，通常需要多个容器之间彼此协作，此时就需要容器和容器之间可以做到ip地址互通。
+但是仅仅ip地址互通是不够的，因为电脑的ip地址不完全固定（固定的要花钱），但是名字是固定的。所以我们希望不仅仅通过ip地址互通，还要通过名字互通。
+
+1. 查看计算中docker建立的几个网络
+docker network ls  
+结果类似于
+NETWORK ID     NAME           DRIVER    SCOPE
+2689c0e2f28d   bridge         bridge    local
+a775441c8155   host           host      local
+0688bef0f72a   none           null      local
+所以，默认情况下，我们有3个网络bridge桥接类型的网络，host主机和none
+
+2. 除了系统自带的网络外，为了达到我们的目标，通常需要建立属于自己的桥接网络
+docker network create --driver 网络类型 网络名字
+docker network create --driver bridge alpine-net
+# 建立了一个叫做alpine-net的桥接(bridge)类型的网络
+
+
+3. 删除网络
+docker network rm 网络名字/编号
+
+
+4. 我们先建立两个容器，观察自己建立的的容器具有什么特性
+docker run -dit --name alpine1 alpine ash
+docker run -dit --name alpine2 alpine ash
+# alpine是一个非常小的linux系统，ash是一个类似于bash或者sh的shell
+
+docker network inspect bridge  # 查看系统自带的bridge网络的情况
+当我们自己建立容器的时候，默认情况下这些容器都是挂在系统自带的桥接网络上
+记住进去找Containers，看两个容器的ipv4地址，我这alpine1是172.17.0.2，alpine2是172.17.0.4
+
+此时继续试验进入alpine这个容器docker attach alpine1
+进来后，ping qq.com 发现可以连通，即容器默认是连通互联网的
+另外，ping 另一个容器的ip地址，也可以可以连通的 ping 172.17.0.4
+但是，ping 另一个容器的名字是不可以的。ping alpine2
+
+以上的试验最终证明了：‼️容器建立后会挂在系统自带的桥接网络上，这些容器随着主机的网络而连接互联网，容器彼此之间可以通过ip地址互连，但是不能通过名字互连。‼️
+
+docker container stop alpine1 alpine2
+docker container rm alpine1 alpine2
+
+
+5. 下面的试验我们来看我们自己建立的网络有什么特点
+docker run -dit --name alpine1 --network alpine-net alpine ash
+docker run -dit --name alpine2 --network alpine-net alpine ash
+docker run -dit --name alpine3 alpine ash
+docker run -dit --name alpine4 --network alpine-net alpine ash
+# 我们发现alpine1，2和4在创建容器的时候就已经挂在了我们自己建立的网络上--network alpine-net
+# alpine3还在系统自带的桥接网络上
+
+docker network connect bridge alpine4
+# 现在我们让alpine4也挂在系统自带的网络上，等于4横跨了两个桥接网络
+# 语法：docker network connect 网络名 容器名  这种语法是让一个容器后来才挂到某个网络上
+
+docker network inspect bridge  # 看系统自带网络，此时可以看见alpine3(172.17.0.2)和alpine4(172.17.0.3)
+
+docker network inspect alpine-net   # 看自己建立的网络alpine-net，此时可以看到alpine1(172.19.0.2)，alpine2(172.19.0.3)，alpine4(172.19.0.4)，⚠️alpine4横跨两个网络，所以它有两个不同的ip地址供不同的网络分别使用
+
+docker attach alpine1 # 此时进入alpine1
+# 进来用名字和ip都可以ping通alpine2和alpine4，也可以ping通国际互联网
+
+docker attach alpine3 # 此时进入alpine3
+# 进来后只能用ip去ping alpine4，也可以ping通国际互联网
+
+docker attach alpine4 # 此时进入alpine4
+# 进来后可以用名字和ip去ping通alpine1和alpine2，也可以用ip去ping通alpine3，也可以连接国际互联网
+
+# 最后清理即可
+docker container stop alpine1 alpine2 alpine3 alpine4
+docker container rm alpine1 alpine2 alpine3 alpine4
+docker network rm alpine-net  # 删掉自己建立的网络
+
+
+以上的试验最终证明了：‼️挂在用户自己建立的桥接网络上的容器随着主机的网络而连接互联网，容器彼此之间可以通过ip地址和主机名字互连‼️
+
+
+最后得到结论，如果我们的容器要和其它容器协作，一定要建立一个自己的网络，将它们串在一起。
+如果建立容器的时候没有挂在这个网络上，也可以后续附加，比如我们的mysql就可以建立一个网络，再挂上去
+docker network create --driver bridge some-network   # 建立了一个桥接网络some-network
+docker network connect some-network cea  # cea是mysql这个容器的id，这就是将这个容器挂到刚才建立好的自定义网络some-network上
+
+
+
+Dockerfile 用来建立属于自己的镜像
+
+mkdir ~/test && cd ~/test && touch Dockerfile main.py
+
+vi main.py
+这里随便写一段你喜欢的python代码
+while True:
+	print("Hello from Docker")
+
+vi Dockerfile
+FROM python:3.14
+WORKDIR /app
+COPY main.py .
+CMD ["python", "main.py"]
+
+
+创建属于自己的镜像：
+docker build -t 镜像的名字:版本 Dockerfile所在的目录
+docker build -t orangecat/my-python-app:9 .   # ⚠️‼️这里有.
+
+
+注册hub.docker.com 记住用户名
+
+这次构建镜像的时候，记得在镜像名前添加docker hub的用户名
+docker build -t orangecat/my-python-app:1.0 .
+
+之后在命令行中登陆，即输入
+docker login
+输入docker注册的用户名和密码
+
+然后上传镜像
+docker push orangecat/my-python-app:1.0
+
+
+‼️docker在下载或者上传镜像的时候，如果没有指定版本号，绝大多数镜像都带一个latest的版本号。
+
+docker pull orangecat/my-python-app:1.0
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
